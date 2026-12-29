@@ -42,6 +42,15 @@ def provider_is_approved(user):
     ).exists()
 
 
+def _job_action_redirect(request):
+    if not provider_is_authorized(request.user):
+        return redirect('home')
+    if not provider_is_approved(request.user):
+        messages.info(request, 'Your application must be approved before managing bookings.')
+        return redirect('provider_profile')
+    return None
+
+
 def _assigned_jobs(profile):
     if profile.application_status != ProviderProfile.ApplicationStatus.APPROVED:
         return ServiceRequest.objects.none()
@@ -255,11 +264,9 @@ def provider_location_view(request):
 @require_POST
 @transaction.atomic
 def send_quote(request, job_id):
-    if not provider_is_authorized(request.user):
-        return redirect('home')
-    if not provider_is_approved(request.user):
-        messages.info(request, 'Your application must be approved before managing bookings.')
-        return redirect('provider_profile')
+    redirect_response = _job_action_redirect(request)
+    if redirect_response is not None:
+        return redirect_response
 
     job = _locked_job(request.user, job_id, 'PENDING')
 
@@ -269,9 +276,7 @@ def send_quote(request, job_id):
         messages.error(request, 'Please enter a valid quotation amount.')
         return redirect('provider_jobs')
 
-    explanation = request.POST.get(
-        'quote_explanation', ''
-    ).strip()
+    explanation = request.POST.get('quote_explanation', '').strip()
 
     if not amount.is_finite() or amount <= 0:
         messages.error(
@@ -319,11 +324,9 @@ def send_quote(request, job_id):
 @require_POST
 @transaction.atomic
 def complete_job(request, job_id):
-    if not provider_is_authorized(request.user):
-        return redirect('home')
-    if not provider_is_approved(request.user):
-        messages.info(request, 'Your application must be approved before managing bookings.')
-        return redirect('provider_profile')
+    redirect_response = _job_action_redirect(request)
+    if redirect_response is not None:
+        return redirect_response
 
     job = _locked_job(request.user, job_id, 'ACCEPTED')
 

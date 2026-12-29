@@ -170,7 +170,7 @@ def cancel_booking(request, request_id):
                 f'{request.user.username} cancelled the '
                 f'{booking.service.name} booking.'
             ),
-            link='/servicers/dashboard/'
+            link=reverse('servicer_dashboard')
         )
 
     return redirect('customer_dashboard')
@@ -600,7 +600,7 @@ def reject_quote(request, request_id):
                 f'{request.user.username} rejected your quotation '
                 f'for {service_request.service.name}.'
             ),
-            link='/servicers/dashboard/'
+            link=reverse('servicer_dashboard')
         )
 
     return redirect('customer_dashboard')
